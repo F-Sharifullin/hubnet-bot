@@ -127,11 +127,16 @@ async def promo_receive(message: Message, state: FSMContext):
  
         if result["was_activated"]:
             await asyncio.sleep(2)
-            await message.answer(
-                "🎉 Ваш аккаунт успешно активирован!\n"
-                "Вы можете использовать VPN на ваших устройствах!",
-                reply_markup=home_button,
+
+            text = (
+                "<b>🎉 Аккаунт успешно активирован!</b>\n"
+                "Вы можете использовать VPN на ваших устройствах!"
+                '<blockquote>'
+                "Управляйте подпиской и устройствами в разделе «<b>Главное меню</b>»."
+                '</blockquote>'
             )
+
+            await message.answer(text, reply_markup=home_button,)
         return
  
     # ── Ошибки ──
