@@ -28,6 +28,33 @@ def _devices_word(n: int) -> str:
     return "устройств"
 
 
+async def menu_text(user, telegram_id: int, first_name: str | None) -> str:
+    balance = user['balance']
+    status = "аккаунт активен" if balance > 0 else "аккаунт неактивен"
+    days_left = await get_days_left(telegram_id, balance)
+
+    if days_left is not None:
+        days_text = f"(~{days_left} дней)"
+    else:
+        days_text = "(нет активных устройств)"
+
+    tariff = TARIFFS[user['tariff']]
+    devices_count = user['devices']
+    free = max(tariff.max_keys - devices_count, 0)
+
+    return (
+        f"Рады видеть вас снова, <b>{first_name or 'Пользователь'}</b>!\n\n"
+        f"<b>Ваш баланс: {balance}₽</b> {days_text}, {status}\n"
+        f"<b>Тариф: {tariff.title} — {int(tariff.monthly_price)}₽/мес.</b>\n"
+        f"├ Устройства: {devices_count}/{tariff.max_keys} подключено\n"
+        f"╰ Доступно: {free} {_devices_word(free)}\n\n"
+        "Настройки можно скачать повторно в разделе «<b>Мои устройства</b>», "
+        "а тариф изменить в разделе «<b>Тарифы</b>».\n\n"
+        "👭 Пригласите друзей в наш сервис и получите 100₽ на баланс "
+        "за каждого друга. Ваши друзья получат 150₽ на баланс!\n"
+    )
+
+
 @router.message(CommandStart())
 async def smd_start(message: Message):
 
@@ -68,32 +95,27 @@ async def smd_start(message: Message):
         await message.answer(text, reply_markup=start, parse_mode='HTML')
 
     else:
-        
-        balance = user['balance']
-        status = "аккаунт активен" if balance > 0 else "аккаунт неактивен"
-        days_left = await get_days_left(message.from_user.id, balance)
-
-        if days_left is not None:
-            days_text = f"(~{days_left} дней)"
-        else:
-            days_text = "(нет активных устройств)"
-
-        tariff = TARIFFS[user['tariff']] or "Тариф не выбран"
-        devices_count = user['devices']
-        free = max(tariff.max_keys - devices_count, 0)
-
-        text = (
-            f"Рады видеть вас снова, <b>{message.from_user.first_name or 'Пользователь'}</b>!\n\n"
-            f"<b>Ваш баланс: {balance}₽</b> {days_text}, {status}\n"
-            f"<b>Тариф: {tariff.title} — {int(tariff.monthly_price)}₽/мес.</b>\n"
-            f"├ Устройства: {devices_count}/{tariff.max_keys} подключено\n"
-            f"╰ Доступно: {free} {_devices_word(free)}\n\n"
-            "Настройки можно скачать повторно в разделе «<b>Мои устройства</b>», "
-            "а тариф изменить в разделе «<b>Тарифы</b>».\n\n"
-            "👭 Пригласите друзей в наш сервис и получите 100₽ на баланс "
-            "за каждого друга. Ваши друзья получат 150₽ на баланс!\n"
-        )
+        text = await menu_text(user, message.from_user.id, message.from_user.first_name)
         await message.answer(text, reply_markup=main_menu, parse_mode='HTML')
+
+
+@router.callback_query(F.data == 'menu')
+async def go_home(callback: CallbackQuery):
+
+    user = await get_user(callback.from_user.id)
+
+    if not user:
+        await callback.answer("Нажмите /start", show_alert=True)
+        return
+
+    text = await menu_text(user, callback.from_user.id, callback.from_user.first_name)
+
+    try:
+        await callback.message.edit_text(text, reply_markup=main_menu, parse_mode='HTML')
+    except TelegramBadRequest as e:
+        logger.warning("Не удалось изменить сообщение: %s", e)
+
+    await callback.answer()
 
 
 @router.callback_query(F.data == 'connect_vpn')
@@ -109,7 +131,7 @@ async def connect_vpn(callback: CallbackQuery):
         await callback.answer("✅ Вы уже получали бонус ранее", show_alert=True)
         return
     
-    await callback.answer() # ОСТАВИЛ ТУТ
+    await callback.answer()
     await one_bonus(callback.from_user.id)
 
     if user['referrer_id']:
@@ -133,8 +155,8 @@ async def connect_vpn(callback: CallbackQuery):
             await asyncio.sleep(2)
             try:
                 text = (
-                    "<b>🎉 Аккаунт успешно активирован!</b>\n"
-                    "Вы можете использовать VPN на ваших устройствах!"
+                    "<b>🎉 Аккаунт успешно активирован!</b>\n\n"
+                    "Вы можете использовать VPN на ваших устройствах!\n"
                     '<blockquote>'
                     "Управляйте подпиской и устройствами в разделе «<b>Главное меню</b>»."
                     '</blockquote>'

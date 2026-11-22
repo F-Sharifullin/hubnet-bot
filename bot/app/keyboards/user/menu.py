@@ -11,7 +11,6 @@ main_menu = InlineKeyboardMarkup(inline_keyboard=[
 ])
 
 
-# ПОКА НЕ ОБРАБАТЫВАЕТСЯ...
 home_button = InlineKeyboardMarkup(inline_keyboard=[
     [InlineKeyboardButton(text="🏠 Главное меню", callback_data='menu')]
 ])

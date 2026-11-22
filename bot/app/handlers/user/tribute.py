@@ -140,8 +140,8 @@ async def tribute_webhook_handler(request: web.Request) -> web.Response:
             await bot.send_message(
                 chat_id=telegram_id,
                 text=(
-                    "<b>🎉 Аккаунт успешно активирован!</b>\n"
-                    "Вы можете использовать VPN на ваших устройствах!"
+                    "<b>🎉 Аккаунт успешно активирован!</b>\n\n"
+                    "Вы можете использовать VPN на ваших устройствах!\n"
                     '<blockquote>'
                     "Управляйте подпиской и устройствами в разделе «<b>Главное меню</b>»."
                     '</blockquote>'
