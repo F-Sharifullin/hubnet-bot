@@ -12,6 +12,7 @@ from bot.app.database import add_balance_and_enable_if_needed, get_user
 from bot.app.database.tariffs import TARIFFS
 from bot.app.handlers.user.rollypay import topup_amounts
 from bot.app.keyboards.user import home_button, tribute_pay, tribute_topup
+from bot.app.services.notifications import notify_admin_payment
 from bot.config import TRIBUTE_API_KEY, TRIBUTE_LINKS, TRIBUTE_WEBHOOK_PATH
 
 logger = logging.getLogger(__name__)
@@ -127,6 +128,16 @@ async def tribute_webhook_handler(request: web.Request) -> web.Response:
     user = await get_user(telegram_id)
 
     bot: Bot = request.app["bot"]
+
+    await notify_admin_payment(
+        bot=bot,
+        telegram_id=telegram_id,
+        amount=rubles,
+        method="Tribute (СБП/карта)",
+        username=user["username"] if user else None,
+        name=user["name"] if user else None,
+    )
+
     try:
         await bot.send_message(
             chat_id=telegram_id,
@@ -157,11 +168,3 @@ async def tribute_webhook_handler(request: web.Request) -> web.Response:
 
 def register_tribute_webhook(app: web.Application):
     app.router.add_post(TRIBUTE_WEBHOOK_PATH, tribute_webhook_handler)
-
-
-
-
-
-
-
-
