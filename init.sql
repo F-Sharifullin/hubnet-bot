@@ -85,3 +85,15 @@ CREATE TABLE IF NOT EXISTS promo_activations (
 );
  
 CREATE INDEX IF NOT EXISTS idx_promo_activations_telegram_id ON promo_activations(telegram_id);
+
+
+-- Таблица платежей
+CREATE TABLE IF NOT EXISTS payments (
+    id          SERIAL PRIMARY KEY,
+    telegram_id BIGINT       NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+    amount      INTEGER      NOT NULL,
+    method      TEXT         NOT NULL,
+    created     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_payments_created ON payments(created);
+CREATE INDEX IF NOT EXISTS idx_payments_telegram_id ON payments(telegram_id);
