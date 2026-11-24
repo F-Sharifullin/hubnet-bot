@@ -8,7 +8,7 @@ from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery
 from aiohttp import web
 
-from bot.app.database import add_balance_and_enable_if_needed, get_user
+from bot.app.database import add_balance_and_enable_if_needed, get_user, add_payment
 from bot.app.database.tariffs import TARIFFS
 from bot.app.handlers.user.rollypay import topup_amounts
 from bot.app.keyboards.user import home_button, tribute_pay, tribute_topup
@@ -125,6 +125,7 @@ async def tribute_webhook_handler(request: web.Request) -> web.Response:
 
     telegram_id = int(telegram_id)
     was_activated = await add_balance_and_enable_if_needed(telegram_id, rubles)
+    await add_payment(telegram_id, rubles, "Tribute (СБП/карта)")
     user = await get_user(telegram_id)
 
     bot: Bot = request.app["bot"]
