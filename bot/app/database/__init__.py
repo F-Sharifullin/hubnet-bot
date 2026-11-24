@@ -8,7 +8,9 @@ from bot.app.database.connection import (
 )
 from bot.app.database.payments import (
     add_payment,
+    get_all_payments_page,
     get_finance_stats,
+    get_payment,
     get_payments_for_export,
     get_payments_page,
 )
@@ -46,9 +48,11 @@ __all__ = [
     "disable_user_subscriptions",
     "enable_user_subscriptions",
     "find_user_by_query",
+    "get_all_payments_page",
     "get_connection",
     "get_days_left",
     "get_finance_stats",
+    "get_payment",
     "get_payments_for_export",
     "get_payments_page",
     "get_pool",

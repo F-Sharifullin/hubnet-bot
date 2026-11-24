@@ -27,22 +27,33 @@ def kb_finance(year: int, month: int, is_current: bool) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         nav,
         [
-            InlineKeyboardButton(text="🧾 Чеки", callback_data=f"fin_rcp:{year}:{month}:0"),
+            InlineKeyboardButton(text="🧾 Чеки", callback_data="fin_rcp:0"),
             InlineKeyboardButton(text="📤 Экспорт CSV", callback_data=f"fin_csv:{year}:{month}")
         ],
         [InlineKeyboardButton(text="🚪 Выйти", callback_data="fin_exit")],
     ])
 
 
-def kb_receipts(year: int, month: int, page: int, has_next: bool) -> InlineKeyboardMarkup:
+def kb_receipts(page: int, has_next: bool, items: list[tuple[int, str]]) -> InlineKeyboardMarkup:
+    """items: список (payment_id, текст кнопки)."""
+    rows = [
+        [InlineKeyboardButton(text=label, callback_data=f"fin_one:{pid}:{page}")]
+        for pid, label in items
+    ]
+
     nav = []
     if page > 0:
-        nav.append(InlineKeyboardButton(text="⬅️", callback_data=f"fin_rcp:{year}:{month}:{page - 1}"))
+        nav.append(InlineKeyboardButton(text="⬅️", callback_data=f"fin_rcp:{page - 1}"))
     if has_next:
-        nav.append(InlineKeyboardButton(text="➡️", callback_data=f"fin_rcp:{year}:{month}:{page + 1}"))
-
-    rows = []
+        nav.append(InlineKeyboardButton(text="➡️", callback_data=f"fin_rcp:{page + 1}"))
     if nav:
         rows.append(nav)
-    rows.append([InlineKeyboardButton(text="◀️ К статистике", callback_data=f"fin:{year}:{month}")])
+
+    rows.append([InlineKeyboardButton(text="◀️ К статистике", callback_data="fin_back")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def kb_receipt_view(page: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="◀️ К чекам", callback_data=f"fin_rcp:{page}")]
+    ])

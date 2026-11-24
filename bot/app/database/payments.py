@@ -91,3 +91,33 @@ async def get_payments_for_export(year: int, month: int):
             """,
             start, end,
         )
+
+
+async def get_all_payments_page(page: int, page_size: int):
+    """Все чеки за всё время (новые сверху). Возвращает (rows, total)."""
+    async with get_connection() as conn:
+        total = await conn.fetchval("SELECT COUNT(*) FROM payments")
+        rows = await conn.fetch(
+            """
+            SELECT id, amount, created
+            FROM payments
+            ORDER BY created DESC
+            LIMIT $1 OFFSET $2
+            """,
+            page_size, page * page_size,
+        )
+    return rows, total
+
+
+async def get_payment(payment_id: int):
+    async with get_connection() as conn:
+        return await conn.fetchrow(
+            """
+            SELECT p.id, p.telegram_id, p.amount, p.method, p.created,
+                   u.username, u.name
+            FROM payments p
+            LEFT JOIN users u ON u.telegram_id = p.telegram_id
+            WHERE p.id = $1
+            """,
+            payment_id,
+        )

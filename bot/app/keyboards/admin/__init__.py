@@ -1,5 +1,5 @@
 from bot.app.keyboards.admin.broadcast import broadcast_audience, broadcast_confirm
-from bot.app.keyboards.admin.finance import kb_finance, kb_receipts
+from bot.app.keyboards.admin.finance import kb_finance, kb_receipt_view, kb_receipts
 from bot.app.keyboards.admin.promo import (
     promo_card,
     promo_confirm,
@@ -29,6 +29,7 @@ __all__ = [
     "broadcast_audience",
     "broadcast_confirm",
     "kb_finance",
+    "kb_receipt_view",
     "kb_receipts",
     "promo_card",
     "promo_confirm",

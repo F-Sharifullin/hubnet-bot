@@ -8,19 +8,20 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import BufferedInputFile, CallbackQuery, Message
 
 from bot.app.database import (
+    get_all_payments_page,
     get_finance_stats,
+    get_payment,
     get_payments_for_export,
-    get_payments_page,
 )
 from bot.app.database.payments import local_tz, now_local
 from bot.app.handlers.admin.panel import is_admin
-from bot.app.keyboards.admin import kb_finance, kb_receipts
+from bot.app.keyboards.admin import kb_finance, kb_receipt_view, kb_receipts
 from bot.app.keyboards.admin.finance import MONTHS_NOM
 
 logger = logging.getLogger(__name__)
 router = Router()
 
-RECEIPTS_PAGE_SIZE = 10
+RECEIPTS_PAGE_SIZE = 8
 
 
 def _money(value: int) -> str:
@@ -91,6 +92,16 @@ async def finance_month(call: CallbackQuery):
     await call.answer()
 
 
+@router.callback_query(F.data == "fin_back")
+async def finance_back(call: CallbackQuery):
+    if not is_admin(call.from_user.id):
+        return
+    now = now_local()
+    text, kb = await _render_finance(now.year, now.month)
+    await _safe_edit(call, text, kb)
+    await call.answer()
+
+
 @router.callback_query(F.data == "fin_exit")
 async def finance_exit(call: CallbackQuery):
     if not is_admin(call.from_user.id):
@@ -99,37 +110,66 @@ async def finance_exit(call: CallbackQuery):
     await call.answer()
 
 
-# ─── Чеки ───────────────────────────────────────────────────────────────────
+# ─── Чеки (за всё время) ────────────────────────────────────────────────────
 
-@router.callback_query(F.data.startswith("fin_rcp:"))
+@router.callback_query(F.data.regexp(r"^fin_rcp:\d+$"))
 async def finance_receipts(call: CallbackQuery):
     if not is_admin(call.from_user.id):
         return
-    _, y, m, p = call.data.split(":")
-    year, month, page = int(y), int(m), int(p)
+    page = int(call.data.split(":")[1])
 
-    rows, total = await get_payments_page(year, month, page, RECEIPTS_PAGE_SIZE)
-    if not rows:
-        await call.answer("⚠️ Платежей за этот период нет", show_alert=True)
+    rows, total = await get_all_payments_page(page, RECEIPTS_PAGE_SIZE)
+    if total == 0:
+        await call.answer("⚠️ Чеков пока нет", show_alert=True)
         return
 
-    lines = []
+    text = (
+        "🧾 <b>Чеки</b>\n\n"
+        "Здесь находятся ваши чеки, внизу их можно посмотреть.\n\n"
+        f"📊 Количество чеков: <b>{total}</b>"
+    )
+
+    items = []
     for r in rows:
         dt = r["created"].astimezone(local_tz).strftime("%d.%m %H:%M")
-        user = f"@{html.escape(r['username'])}" if r["username"] else f"<code>{r['telegram_id']}</code>"
-        lines.append(f"▫️ {dt} — <b>{_money(r['amount'])}</b> — {user} — {html.escape(r['method'])}")
+        items.append((r["id"], f"💰 {r['amount']} ₽ · {dt}"))
 
-    shown_to = page * RECEIPTS_PAGE_SIZE + len(rows)
-    text = (
-        f"🧾 <b>Чеки — {MONTHS_NOM[month - 1]} {year}</b>\n"
-        f"Показано {page * RECEIPTS_PAGE_SIZE + 1}–{shown_to} из {total}\n\n"
-        + "\n".join(lines)
-    )
-    await _safe_edit(call, text, kb_receipts(year, month, page, shown_to < total))
+    has_next = (page + 1) * RECEIPTS_PAGE_SIZE < total
+    await _safe_edit(call, text, kb_receipts(page, has_next, items))
     await call.answer()
 
 
-# ─── Экспорт CSV ────────────────────────────────────────────────────────────
+@router.callback_query(F.data.startswith("fin_one:"))
+async def finance_receipt_view(call: CallbackQuery):
+    if not is_admin(call.from_user.id):
+        return
+    _, pid, p = call.data.split(":")
+
+    r = await get_payment(int(pid))
+    if not r:
+        await call.answer("⚠️ Чек не найден", show_alert=True)
+        return
+
+    user_display = f"@{html.escape(r['username'])}" if r["username"] else "без username"
+    name_display = html.escape(r["name"]) if r["name"] else "Без имени"
+    dt = r["created"].astimezone(local_tz).strftime("%d.%m.%Y %H:%M")
+
+    text = (
+        f"🧾 <b>Чек №{r['id']}</b>\n"
+        "▫️▫️▫️▫️▫️▫️▫️▫️▫️▫️\n"
+        f"💰  <b>{r['amount']} ₽</b>\n"
+        f"🏦  {html.escape(r['method'])}\n\n"
+        f"👤  {name_display}\n"
+        f"🔗  {user_display}\n"
+        f"🆔  <code>{r['telegram_id']}</code>\n"
+        "▫️▫️▫️▫️▫️▫️▫️▫️▫️▫️\n"
+        f"🕒  {dt}"
+    )
+    await _safe_edit(call, text, kb_receipt_view(int(p)))
+    await call.answer()
+
+
+# ─── Экспорт CSV (за выбранный месяц) ───────────────────────────────────────
 
 @router.callback_query(F.data.startswith("fin_csv:"))
 async def finance_csv(call: CallbackQuery):
@@ -157,7 +197,7 @@ async def finance_csv(call: CallbackQuery):
             r["method"],
         ])
 
-    # utf-8-sig — чтобы Excel корректно открыл кириллицу
+    # utf-8-sig, чтобы Excel корректно открыл кириллицу
     data = buf.getvalue().encode("utf-8-sig")
     await call.answer()
     await call.message.answer_document(
