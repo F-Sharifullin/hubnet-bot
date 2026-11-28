@@ -49,11 +49,11 @@ def kb_receipts(page: int, has_next: bool, items: list[tuple[int, str]]) -> Inli
     if nav:
         rows.append(nav)
 
-    rows.append([InlineKeyboardButton(text="◀️ К статистике", callback_data="fin_back")])
+    rows.append([InlineKeyboardButton(text="🔙 Назад", callback_data="fin_back")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def kb_receipt_view(page: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="◀️ К чекам", callback_data=f"fin_rcp:{page}")]
+        [InlineKeyboardButton(text="🔙 Назад", callback_data=f"fin_rcp:{page}")]
     ])
