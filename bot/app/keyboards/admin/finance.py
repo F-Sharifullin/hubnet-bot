@@ -14,7 +14,7 @@ def _shift(year: int, month: int, delta: int) -> tuple[int, int]:
 def kb_finance(year: int, month: int, is_current: bool) -> InlineKeyboardMarkup:
     py, pm = _shift(year, month, -1)
     nav = [InlineKeyboardButton(
-        text=f"◀️ {MONTHS_NOM[pm - 1].capitalize()}",
+        text=f"{MONTHS_NOM[pm - 1].capitalize()}",
         callback_data=f"fin:{py}:{pm}",
     )]
     if not is_current:
