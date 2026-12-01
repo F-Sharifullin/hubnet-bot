@@ -121,3 +121,18 @@ async def get_payment(payment_id: int):
             """,
             payment_id,
         )
+
+
+async def get_payment_month_number(payment_id: int, created: datetime) -> int:
+    """Порядковый номер чека внутри его месяца (1, 2, 3...)."""
+    created = created.astimezone(local_tz)
+    start, end = month_bounds(created.year, created.month)
+    async with get_connection() as conn:
+        return await conn.fetchval(
+            """
+            SELECT COUNT(*)
+            FROM payments
+            WHERE created >= $1 AND created < $2 AND id <= $3
+            """,
+            start, end, payment_id,
+        )

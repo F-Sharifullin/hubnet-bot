@@ -13,6 +13,7 @@ from bot.app.database.payments import (
     get_payment,
     get_payments_for_export,
     get_payments_page,
+    get_payment_month_number
 )
 from bot.app.database.subscriptions import (
     delete_subscription,
@@ -54,6 +55,7 @@ __all__ = [
     "get_finance_stats",
     "get_payment",
     "get_payments_for_export",
+    "get_payment_month_number",
     "get_payments_page",
     "get_pool",
     "get_stats",

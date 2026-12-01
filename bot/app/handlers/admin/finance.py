@@ -12,6 +12,7 @@ from bot.app.database import (
     get_finance_stats,
     get_payment,
     get_payments_for_export,
+    get_payment_month_number
 )
 from bot.app.database.payments import local_tz, now_local
 from bot.app.handlers.admin.panel import is_admin
@@ -153,9 +154,10 @@ async def finance_receipt_view(call: CallbackQuery):
     user_display = f"@{html.escape(r['username'])}" if r["username"] else "без username"
     name_display = html.escape(r["name"]) if r["name"] else "Без имени"
     dt = r["created"].astimezone(local_tz).strftime("%d.%m.%Y %H:%M")
+    month_no = await get_payment_month_number(r["id"], r["created"])
 
     text = (
-        f"🧾 <b>Чек №{r['id']}</b>\n"
+        f"🧾 <b>Чек №{month_no}</b>\n"
         "▫️▫️▫️▫️▫️▫️▫️▫️▫️▫️\n"
         f"💰  <b>{r['amount']} ₽</b>\n"
         f"🏦  {html.escape(r['method'])}\n\n"
