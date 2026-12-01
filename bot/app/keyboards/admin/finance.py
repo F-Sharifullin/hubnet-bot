@@ -20,7 +20,7 @@ def kb_finance(year: int, month: int, is_current: bool) -> InlineKeyboardMarkup:
     if not is_current:
         ny, nm = _shift(year, month, 1)
         nav.append(InlineKeyboardButton(
-            text=f"{MONTHS_NOM[nm - 1].capitalize()} ▶️",
+            text=f"{MONTHS_NOM[nm - 1].capitalize()}",
             callback_data=f"fin:{ny}:{nm}",
         ))
 
