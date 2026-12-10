@@ -13,6 +13,7 @@ from bot.app.database import (
     get_user,
     get_user_subscriptions,
 )
+from bot.app.handlers.user.start import menu_text
 from bot.app.database.tariffs import TARIFFS
 from bot.app.keyboards.user import (
     apps_keyboard,
@@ -25,6 +26,7 @@ from bot.app.keyboards.user import (
     platform_choice,
     subscription_device,
     tariff_downgrade,
+    main_menu
 )
 from bot.app.services import cheaper_tariff_for, x3ui
 from bot.config import SUB_PATH, SUB_PORT, SUB_URL
@@ -231,7 +233,10 @@ async def my_devices(callback: CallbackQuery):
             "👭 Пригласите друзей в наш сервис и получите 100₽ на баланс за каждого друга. "
             "Ваши друзья получат 150₽ на баланс!"
         )
-        await callback.message.answer(text, reply_markup=balance_menu, parse_mode="HTML")
+        try:
+            await callback.message.edit_text(text, reply_markup=balance_menu, parse_mode="HTML")
+        except TelegramBadRequest:
+            await callback.message.answer(text, reply_markup=balance_menu, parse_mode="HTML")
         return
 
     subs = await get_user_subscriptions(callback.from_user.id)
@@ -240,7 +245,10 @@ async def my_devices(callback: CallbackQuery):
             "У вас пока нет устройств.\n\n"
             "Нажмите кнопку ниже, чтобы добавить новое устройство."
         )
-        await callback.message.answer(text, reply_markup=device_button)
+        try:
+            await callback.message.edit_text(text, reply_markup=device_button)
+        except TelegramBadRequest:
+            await callback.message.answer(text, reply_markup=device_button)
         return
 
     text = (
@@ -248,7 +256,26 @@ async def my_devices(callback: CallbackQuery):
         "❌ Достигли лимита? Удалите ненужное устройство или смените тариф.\n\n"
         "📱💻 Нажмите на идентификатор устройства в списке, чтобы получить настройки."
     )
-    await callback.message.answer(text, reply_markup=devices_list(subs), parse_mode="HTML")
+    try:
+        await callback.message.edit_text(text, reply_markup=devices_list(subs), parse_mode="HTML")
+    except TelegramBadRequest:
+        await callback.message.answer(text, reply_markup=devices_list(subs), parse_mode="HTML")
+
+
+@router.callback_query(F.data == "exit_menu")
+async def exit_menu(callback: CallbackQuery):
+    await callback.answer()
+
+    user = await get_user(callback.from_user.id)
+    if not user:
+        return
+
+    text = await menu_text(user, callback.from_user.id, callback.from_user.first_name)
+
+    try:
+        await callback.message.edit_text(text, reply_markup=main_menu, parse_mode="HTML")
+    except TelegramBadRequest:
+        await callback.message.answer(text, reply_markup=main_menu, parse_mode="HTML")
 
 
 # ====================== ДОБАВЛЕНИЕ УСТРОЙСТВА ======================

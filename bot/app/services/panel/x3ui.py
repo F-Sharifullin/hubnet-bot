@@ -68,7 +68,7 @@ class X3UI:
             "alterId": 0,
             "email": remark,
             "limitIp": 0,
-            "limitHwid": 5,
+            "limitHwid": 2,
             "totalGB": 0,
             "expiryTime": expiry_ms,
             "enable": enable,

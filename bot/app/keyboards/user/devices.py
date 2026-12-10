@@ -26,6 +26,9 @@ def devices_list(subs: list[dict]) -> InlineKeyboardMarkup:
     keyboard_buttons.append([
         InlineKeyboardButton(text="➕ Добавить устройство", callback_data="devices")
     ])
+    keyboard_buttons.append([
+        InlineKeyboardButton(text="🚪 Выйти", callback_data="exit_menu")
+    ])
 
     return InlineKeyboardMarkup(inline_keyboard=keyboard_buttons)
 
