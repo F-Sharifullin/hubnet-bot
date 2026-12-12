@@ -40,7 +40,7 @@ def subscription_device(sub_id: str) -> InlineKeyboardMarkup:
             InlineKeyboardButton(text="🔄 Заменить устр.", callback_data=f"replace_sub_{sub_id}"),
             InlineKeyboardButton(text="🗑 Удалить устр.", callback_data=f"delete_sub_{sub_id}")
         ],
-        [InlineKeyboardButton(text="🚪Выйти", callback_data="cancel_settings")]
+        [InlineKeyboardButton(text="🔙 Назад", callback_data="my_devices")]
     ])
 
 
@@ -49,7 +49,7 @@ def confirm_delete(sub_id: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="✅ Да, удалить", callback_data=f"confirm_delete_{sub_id}"),
-            InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_delete")
+            InlineKeyboardButton(text="❌ Отмена", callback_data=f"get_sub_{sub_id}")
         ]
     ])
 
@@ -59,6 +59,6 @@ def execute_replace(sub_id: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="✅ Да, заменить", callback_data=f"confirm_replace_{sub_id}"),
-            InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_replace")
+            InlineKeyboardButton(text="❌ Отмена", callback_data=f"get_sub_{sub_id}")
         ]
     ])

@@ -13,8 +13,8 @@ from bot.app.database import (
     get_user,
     get_user_subscriptions,
 )
-from bot.app.handlers.user.start import menu_text
 from bot.app.database.tariffs import TARIFFS
+from bot.app.handlers.user.start import menu_text
 from bot.app.keyboards.user import (
     apps_keyboard,
     balance_menu,
@@ -23,10 +23,10 @@ from bot.app.keyboards.user import (
     device_button,
     devices_list,
     execute_replace,
+    main_menu,
     platform_choice,
     subscription_device,
     tariff_downgrade,
-    main_menu
 )
 from bot.app.services import cheaper_tariff_for, x3ui
 from bot.config import SUB_PATH, SUB_PORT, SUB_URL
@@ -342,19 +342,24 @@ async def get_subscription_config(callback: CallbackQuery):
     sub_link = f"{SUB_URL}:{SUB_PORT}{SUB_PATH}{sub_id}"
     
     text = _build_subscription_text(device, remark, sub_link)
-
-    await callback.message.answer(
-        text,
-        parse_mode="HTML",
-        reply_markup=subscription_device(sub_id),
-        link_preview_options=LinkPreviewOptions(is_disabled=True),
-    )
-
-
-@router.callback_query(F.data == "cancel_settings")
-async def cancel_sett(callback: CallbackQuery):
-    await callback.answer()
-    await callback.message.delete()
+    keyboard = subscription_device(sub_id)
+    preview = LinkPreviewOptions(is_disabled=True)
+    try:
+        await callback.message.edit_text(
+            text,
+            parse_mode="HTML",
+            reply_markup=keyboard,
+            link_preview_options=preview,
+        )
+    except TelegramBadRequest as e:
+        # при двойном нажатии текст не меняется, дубль слать не нужно
+        if "message is not modified" not in str(e):
+            await callback.message.answer(
+                text,
+                parse_mode="HTML",
+                reply_markup=keyboard,
+                link_preview_options=preview,
+            )
 
 
 # ====================== УДАЛЕНИЕ ======================
@@ -379,8 +384,9 @@ async def request_delete(callback: CallbackQuery):
         f"Это действие нельзя отменить!"
     )
     await callback.answer()
-    await callback.message.answer(text, parse_mode="HTML", reply_markup=confirm_delete(sub_id))
-
+    await callback.message.edit_text(
+        text, parse_mode="HTML", reply_markup=confirm_delete(sub_id)
+    )
 
 @router.callback_query(F.data.startswith("confirm_delete_"))
 async def confirm_delete_devices(callback: CallbackQuery):
@@ -425,12 +431,6 @@ async def confirm_delete_devices(callback: CallbackQuery):
         )
 
 
-@router.callback_query(F.data == "cancel_delete")
-async def cancel_delete(callback: CallbackQuery):
-    await callback.answer("❌ Действие отменено", show_alert=True)
-    await callback.message.delete()
-
-
 # ====================== ЗАМЕНА УСТРОЙСТВА ======================
 @router.callback_query(F.data.startswith("replace_sub_"))
 async def request_replace(callback: CallbackQuery):
@@ -453,7 +453,9 @@ async def request_replace(callback: CallbackQuery):
         "Вам придётся заново настроить VPN на этом устройстве."
     )
     await callback.answer()
-    await callback.message.answer(text, parse_mode="HTML", reply_markup=execute_replace(sub_id))
+    await callback.message.edit_text(
+        text, parse_mode="HTML", reply_markup=execute_replace(sub_id)
+    )
 
 @router.callback_query(F.data.startswith("confirm_replace_"))
 async def confirm_replace(callback: CallbackQuery):
@@ -504,11 +506,6 @@ async def confirm_replace(callback: CallbackQuery):
         parse_mode="HTML",
         reply_markup=keyboard,
     )
-
-@router.callback_query(F.data == "cancel_replace")
-async def cancel_replace(callback: CallbackQuery):
-    await callback.answer("❌ Действие отменено", show_alert=True)
-    await callback.message.delete()
 
 
 @router.callback_query(F.data == "tv")
