@@ -27,11 +27,9 @@ def plan_tariffs(ctx: str = "chg", current: str | None = None) -> InlineKeyboard
     rows.append([buttons[0]])
     rows.append(buttons[1:])
 
+    exit_data = "exit_menu" if ctx == "chg" else "tariff_cancel"
     rows.append([
-        InlineKeyboardButton(
-            text="🚪 Выйти",
-            callback_data="tariff_cancel"
-        )
+        InlineKeyboardButton(text="🚪 Выйти", callback_data=exit_data)
     ])
 
     return InlineKeyboardMarkup(inline_keyboard=rows)

@@ -23,6 +23,7 @@ from bot.app.keyboards.user import (
     device_button,
     devices_list,
     execute_replace,
+    home_button,
     main_menu,
     platform_choice,
     subscription_device,
@@ -283,11 +284,16 @@ async def exit_menu(callback: CallbackQuery):
 async def devices(callback: CallbackQuery):
     if not await check_can_add_device(callback):
         return
-    await callback.message.answer(
+
+    text = (
         "⚙ Давайте добавим новое устройство.\n"
-        "Выберите тип вашего устройства:",
-        reply_markup=platform_choice,
+        "Выберите тип вашего устройства:"
     )
+    try:
+        await callback.message.edit_text(text, reply_markup=platform_choice)
+    except TelegramBadRequest as e:
+        if "message is not modified" not in str(e):
+            await callback.message.answer(text, reply_markup=platform_choice)
 
 
 @router.callback_query(F.data == "android")
@@ -411,8 +417,11 @@ async def confirm_delete_devices(callback: CallbackQuery):
         await callback.message.delete()
         await callback.message.answer(
             f"✅ Устройство: <b>{remark}</b> успешно удалено!\n\n"
-            "Обновите список в «Мои устройства».",
-            parse_mode="HTML",
+            "Список устройств обновлён.\n"
+            '<blockquote>'
+            "Управляйте подпиской и устройствами в разделе «<b>Главное меню</b>»."
+            '</blockquote>',
+            parse_mode="HTML", reply_markup=home_button
         )
     else:
         logger.error("Не удалось удалить клиента %s из панели", sub_data["uuid"])

@@ -34,7 +34,12 @@ async def tariff(callback: CallbackQuery):
         "╰ Трафик: без ограничений\n\n"
         "Вы можете сменить тариф в любой момент."
     )
-    await callback.message.answer(text, reply_markup=plan_tariffs('chg', user['tariff']), parse_mode='HTML')
+    keyboard = plan_tariffs('chg', user['tariff'])
+    try:
+        await callback.message.edit_text(text, reply_markup=keyboard, parse_mode='HTML')
+    except TelegramBadRequest as e:
+        if "message is not modified" not in str(e):
+            await callback.message.answer(text, reply_markup=keyboard, parse_mode='HTML')
 
 
 @router.callback_query(F.data == 'tariff_cancel')
@@ -112,7 +117,7 @@ async def pick_tariff(callback: CallbackQuery):
         "👭 Пригласите друзей в наш сервис и получите 100₽ на баланс "
         "за каждого друга. Ваши друзья получат 150₽ на баланс!\n"
         '<blockquote>'
-        "Найти подробности можно в разделе «Бонусы»" # ИЗМЕНЕНИЕ...
+        "Найти подробности можно в разделе «Бонусы»"
         '</blockquote>'
     )
 

@@ -6,7 +6,7 @@ bonus_menu = InlineKeyboardMarkup(inline_keyboard=[
         InlineKeyboardButton(text="🎟️ Промокод", callback_data='promo'),
         InlineKeyboardButton(text="🎰 Бонус месяца", callback_data='monthly_bonus')
     ],
-    [InlineKeyboardButton(text="🚪 Выйти", callback_data='bonus_cancel')]
+    [InlineKeyboardButton(text="🚪 Выйти", callback_data='exit_menu')]
 ])
 
 

@@ -35,4 +35,8 @@ async def bonuses(callback: CallbackQuery):
         "— Испытывайте удачу и выигрывайте бесплатные дни доступа или деньги на баланс."
         '</blockquote>\n'
     )
-    await callback.message.answer(text, reply_markup=bonus_menu, parse_mode='HTML')
+    try:
+        await callback.message.edit_text(text, reply_markup=bonus_menu, parse_mode='HTML')
+    except TelegramBadRequest as e:
+        if "message is not modified" not in str(e):
+            await callback.message.answer(text, reply_markup=bonus_menu, parse_mode='HTML')
