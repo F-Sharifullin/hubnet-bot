@@ -1,4 +1,5 @@
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery
 
 from bot.app.database import get_days_left, get_user
@@ -32,7 +33,11 @@ async def show_balance(callback: CallbackQuery):
         "как наиболее удобные и не требующие ввода личных данных.\n\n"
         "Для платежа СБП у вас должно быть установлено приложение вашего банка."
     )
-    await callback.message.answer(text, reply_markup=pay_menu, parse_mode="HTML")
+    try:
+        await callback.message.edit_text(text, reply_markup=pay_menu, parse_mode="HTML")
+    except TelegramBadRequest as e:
+        if "message is not modified" not in str(e):
+            await callback.message.answer(text, reply_markup=pay_menu, parse_mode="HTML")
 
 
 @router.callback_query(F.data == "documents")

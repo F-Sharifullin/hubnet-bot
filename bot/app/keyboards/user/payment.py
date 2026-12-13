@@ -3,12 +3,12 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from bot.config import PRIVACY_POLICY_URL, USER_AGREEMENT_URL
 
 pay_menu = InlineKeyboardMarkup(inline_keyboard=[
-    [InlineKeyboardButton(text="💳 Банковская карта", callback_data="pay")],
     [
-        InlineKeyboardButton(text="🏦 СБП", callback_data="pay_rollypay"),
-        InlineKeyboardButton(text="⭐️ Telegram Stars", callback_data="pay_stars")
+    InlineKeyboardButton(text="🏦 СБП", callback_data="pay_rollypay"),
+    InlineKeyboardButton(text="💳 Карта / СБП", callback_data="pay"),
     ],
-    [InlineKeyboardButton(text="📄 Документы", callback_data="documents")]
+    [InlineKeyboardButton(text="📄 Документы", callback_data="documents")],
+    [InlineKeyboardButton(text="🚪 Выйти", callback_data="exit_menu")]
 ])
 
 documents_menu = InlineKeyboardMarkup(inline_keyboard=[

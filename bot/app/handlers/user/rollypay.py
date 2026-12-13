@@ -6,6 +6,7 @@ import time
 import uuid
 
 from aiogram import Bot, F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery
 from aiohttp import web
 
@@ -59,9 +60,12 @@ async def pay_rollypay_menu(callback: CallbackQuery):
         f"<b>Ваш баланс: {user['balance']}₽.</b>\n\n"
         "Выберите сумму для пополнения баланса:"
     )
-    await callback.message.answer(
-        text, reply_markup=topup_rollypay(amounts), parse_mode="HTML"
-    )
+    keyboard = topup_rollypay(amounts)
+    try:
+        await callback.message.edit_text(text, reply_markup=keyboard, parse_mode="HTML")
+    except TelegramBadRequest as e:
+        if "message is not modified" not in str(e):
+            await callback.message.answer(text, reply_markup=keyboard, parse_mode="HTML")
 
 
 @router.callback_query(F.data.startswith("rollypay_topup_"))
