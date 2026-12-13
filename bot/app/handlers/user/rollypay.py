@@ -9,7 +9,7 @@ from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery
 from aiohttp import web
 
-from bot.app.database import add_balance_and_enable_if_needed, get_user, add_payment
+from bot.app.database import add_balance_and_enable_if_needed, add_payment, get_user
 from bot.app.database.tariffs import TARIFFS
 from bot.app.keyboards.user import (
     home_button,

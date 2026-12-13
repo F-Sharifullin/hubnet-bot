@@ -6,9 +6,10 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
-from bot.app.database import get_connection
+from bot.app.database import get_connection, get_user
+from bot.app.handlers.user.start import menu_text
 from bot.app.keyboards.admin import reply_ticket
-from bot.app.keyboards.user import support_cancel
+from bot.app.keyboards.user import home_button, main_menu, support_cancel
 from bot.config import ADMIN_ID
 
 router = Router()
@@ -33,24 +34,44 @@ async def support_start(callback: CallbackQuery, state: FSMContext):
         "<i>Можно прикрепить 1 скриншот.</i>"
     )
 
-    await callback.message.answer(text, parse_mode="HTML", reply_markup=support_cancel)
+    prompt = callback.message
+    try:
+        await prompt.edit_text(text, parse_mode="HTML", reply_markup=support_cancel)
+    except TelegramBadRequest as e:
+        if "message is not modified" not in str(e):
+            prompt = await callback.message.answer(text, parse_mode="HTML", reply_markup=support_cancel)
+
+    await state.update_data(prompt_id=prompt.message_id)
 
 
-@router.callback_query(F.data == "cancel")
-async def cancel_support(callback: CallbackQuery, state: FSMContext):
+@router.callback_query(F.data == "support_cancel")
+async def support_exit(callback: CallbackQuery, state: FSMContext):
     await state.clear()
     await callback.answer()
-    try:
-        await callback.message.delete()
-    except TelegramBadRequest:
-        pass
 
+    user = await get_user(callback.from_user.id)
+    if not user:
+        return
+
+    text = await menu_text(user, callback.from_user.id, callback.from_user.first_name)
+    try:
+        await callback.message.edit_text(text, reply_markup=main_menu, parse_mode="HTML")
+    except TelegramBadRequest:
+        await callback.message.answer(text, reply_markup=main_menu, parse_mode="HTML")
 
 # ─── Юзер написал проблему ─────────────────────────────────────────────────
 
 @router.message(SupportFSM.waiting_message)
 async def support_receive(message: Message, state: FSMContext, bot: Bot):
-    await state.clear()
+    data = await state.get_data()
+    await state.clear()  
+
+    prompt_id = data.get("prompt_id")
+    if prompt_id:
+        try:
+            await bot.delete_message(message.chat.id, prompt_id)
+        except TelegramBadRequest as e:
+            logger.debug("Не удалось удалить сообщение поддержки: %s", e)
 
     user = message.from_user
     photo_id = message.photo[-1].file_id if message.photo else None
@@ -81,8 +102,11 @@ async def support_receive(message: Message, state: FSMContext, bot: Bot):
     await message.answer(
         f"✅ <b>Обращение #{ticket_id} принято</b>\n\n"
         "Наша команда уже получила ваше сообщение и занимается решением вопроса.\n"
-        "Ожидайте ответ в ближайшее время.",
-        parse_mode="HTML"
+        "Ожидайте ответ в ближайшее время.\n"
+        '<blockquote>'
+        "Управляйте подпиской и устройствами в разделе «<b>Главное меню</b>»."
+        '</blockquote>',
+        parse_mode="HTML", reply_markup=home_button
     )
 
     username_part = f"@{user.username}" if user.username else "без username"
